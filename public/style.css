@@ -1,0 +1,439 @@
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent
+}
+
+body {
+    margin: 0;
+    background: #F4F0E8;
+    color: #1F2421;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%
+}
+
+button,
+input,
+select {
+    font-family: inherit;
+    color: inherit
+}
+
+:focus-visible {
+    outline: 3px solid #1F6F5C;
+    outline-offset: 2px
+}
+
+#main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px 16px calc(80px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100dvh
+}
+
+#main.nopad {
+    padding-bottom: 0
+}
+
+h1 {
+    margin: 0;
+    font-size: 26px
+}
+
+h2 {
+    margin: 6px 0 0;
+    font-size: 16px
+}
+
+.c {
+    background: #fff;
+    border: 1px solid #E2DCCF;
+    border-radius: 14px
+}
+
+.m {
+    color: #5B625E;
+    font-size: 13px
+}
+
+.b {
+    min-height: 48px;
+    width: 100%;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 1px solid #1F6F5C;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer
+}
+
+.pr {
+    background: #1F6F5C;
+    color: #fff
+}
+
+.ol {
+    background: #fff;
+    color: #1F6F5C
+}
+
+.pill {
+    font-size: 12px;
+    font-weight: 600;
+    background: #FDF0DC;
+    color: #8A4B08;
+    border-radius: 99px;
+    padding: 4px 10px;
+    white-space: nowrap
+}
+
+.pill.ok {
+    background: #DDF0E8;
+    color: #14513F
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px
+}
+
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #F4F0E8;
+    margin: -16px -16px 0;
+    padding: 10px 16px 8px;
+    border-bottom: 1px solid #E2DCCF;
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.gh {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1F6F5C;
+    margin: 8px 2px 0
+}
+
+.r {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px
+}
+
+.r.warn {
+    border-color: #B45309;
+    border-left-width: 4px
+}
+
+.nm {
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.25
+}
+
+.st {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0
+}
+
+.st button {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 1px solid #D5D1C6;
+    background: #fff;
+    font-size: 22px;
+    cursor: pointer
+}
+
+.st button:active {
+    background: #DDF0E8
+}
+
+.n {
+    width: 58px;
+    height: 42px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    border: 1px solid #D5D1C6;
+    border-radius: 11px
+}
+
+.ks {
+    height: 30px;
+    padding: 0 10px;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid #D5D1C6;
+    background: #fff;
+    cursor: pointer
+}
+
+.ks.on {
+    background: #FDF0DC;
+    color: #8A4B08;
+    border-color: #B45309
+}
+
+.chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    font-size: 13px;
+    font-weight: 600;
+    scrollbar-width: none
+}
+
+.chip {
+    flex-shrink: 0;
+    border-radius: 99px;
+    padding: 8px 13px;
+    border: 1px solid #D5D1C6;
+    background: #fff;
+    cursor: pointer
+}
+
+.chip.on {
+    background: #1F6F5C;
+    color: #fff;
+    border-color: #1F6F5C
+}
+
+input.q {
+    width: 100%;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid #D5D1C6;
+    padding: 0 14px;
+    font-size: 16px
+}
+
+.pb {
+    height: 5px;
+    border-radius: 3px;
+    background: #E2DCCF
+}
+
+.pb i {
+    display: block;
+    height: 5px;
+    border-radius: 3px;
+    background: #1F6F5C;
+    transition: width .2s
+}
+
+.bar {
+    position: sticky;
+    bottom: 0;
+    margin: auto -16px 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 10px;
+    background: #fff;
+    border-top: 1px solid #E2DCCF
+}
+
+.back {
+    background: none;
+    border: 0;
+    color: #1F6F5C;
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 40px;
+    padding: 0;
+    cursor: pointer;
+    align-self: flex-start
+}
+
+.hist {
+    padding: 12px 14px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font-size: 15px;
+    background: #fff
+}
+
+.f {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    margin-bottom: 10px
+}
+
+.f input,
+.f select {
+    height: 46px;
+    border: 1px solid #D5D1C6;
+    border-radius: 10px;
+    padding: 0 10px;
+    font-size: 16px;
+    background: #fff
+}
+
+pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 21px
+}
+
+#nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fff;
+    border-top: 1px solid #E2DCCF;
+    padding-bottom: env(safe-area-inset-bottom)
+}
+
+#nav div {
+    display: flex;
+    max-width: 520px;
+    margin: 0 auto
+}
+
+#nav button {
+    flex: 1;
+    min-height: 56px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5B625E;
+    cursor: pointer
+}
+
+#nav button.on {
+    color: #1F6F5C
+}
+
+#toast {
+    position: fixed;
+    left: 50%;
+    bottom: 92px;
+    transform: translateX(-50%);
+    background: #1F2421;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+    max-width: 90vw;
+    text-align: center;
+    z-index: 9
+}
+
+#toast.show {
+    opacity: 1
+}
+
+@media(prefers-reduced-motion:reduce) {
+    * {
+        transition: none !important
+    }
+}
+/* ---------- Form opname: tampilan lega ---------- */
+.top { margin: 0 -16px; padding: 10px 16px; }
+#list { display: flex; flex-direction: column; gap: 10px; }
+.gh { margin: 12px 4px 0; font-size: 15px; }
+.grp { padding: 0 14px; }
+.r { padding: 16px 0; gap: 10px; }
+.r + .r { border-top: 1px solid #EEECE6; }
+.nm { font-size: 16px; }
+.sub { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 13px; color: #5B625E; }
+.r .ks { margin: 0; height: 32px; border-color: transparent; background: none; color: #7A807C; text-decoration: underline; }
+.r .ks.on { background: #FDF0DC; color: #8A4B08; text-decoration: none; }
+.r .ks:disabled { opacity: .5; }
+.r .st { gap: 0; background: #F2F1EC; border-radius: 12px; }
+.r .st button { border: 0; background: none; color: #1F6F5C; }
+.r .st button:active { background: #DDF0E8; }
+.r .n { width: 48px; border: 0; border-radius: 8px; background: none; padding: 0; }
+.r.ada .st { background: #DDF0E8; }
+.del { align-self: center; min-height: 44px; margin-bottom: 8px; border: 0; background: none; color: #8A4B08; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.chip.add { border-style: dashed; color: #1F6F5C; }
+.ic { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #1F6F5C; color: #fff; font-size: 26px; cursor: pointer; }
+
+/* ---------- Master Barang: tab kategori & modal ---------- */
+.tabs { position: relative; display: flex; gap: 4px; padding: 5px; background: #fff; border: 1px solid #E2DCCF; border-radius: 16px; overflow-x: auto; scrollbar-width: none; }
+.tab { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; color: #5B625E; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tab span { min-width: 24px; padding: 2px 7px; border-radius: 99px; background: #EEECE6; font-size: 12px; }
+.tab.on { background: #1F6F5C; color: #fff; }
+.tab.on span { background: rgba(255, 255, 255, .2); }
+.ov { position: fixed; inset: 0; z-index: 7; background: rgba(20, 30, 26, .5); }
+.modal { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto; padding: 18px 16px 8px; background: #fff; border-radius: 16px; }
+
+/* ---------- Master Barang: tombol tambah & kategori 2 kolom ---------- */
+.ic { flex: none; width: auto; height: 40px; padding: 0 16px; border-radius: 99px; font-size: 14px; font-weight: 600; line-height: 40px; white-space: nowrap; -webkit-appearance: none; appearance: none; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); overflow: visible; }
+.tab { min-width: 0; justify-content: space-between; padding: 0 12px; }
+.tab:last-child { justify-content: center; color: #1F6F5C; }
+.tab.on:last-child { color: #fff; }
+
+/* ---------- Menu bawah berwarna ---------- */
+#nav { background: #1F6F5C; border-top: 0; }
+#nav div { gap: 6px; padding: 8px 10px; }
+#nav button { min-height: 44px; border-radius: 99px; color: #CFE6DE; }
+#nav button.on { background: #fff; color: #1F6F5C; }
+
+/* ---------- Kategori satu baris ---------- */
+.tabs { display: flex; overflow-x: auto; scrollbar-width: thin; }
+.tab { flex: 1 0 auto; justify-content: center; gap: 6px; padding: 0 12px; }
+
+/* ---------- Kategori: turun baris, tidak terpotong ---------- */
+.tabs, .chips { flex-wrap: wrap; overflow: visible; }
+.tab { flex: 1 1 auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; padding: 6px 12px; }
+.tab span { flex: none; }
+.items { display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Laptop ---------- */
+.brand { display: none; }
+@media (min-width: 900px) {
+  body { padding-top: 68px; }
+  #nav { display: block !important; top: 0; bottom: auto; height: 68px; z-index: 6; }
+  #nav div { max-width: 1000px; height: 68px; align-items: center; gap: 8px; padding: 0 32px; }
+  #nav .brand { display: block; margin-right: auto; color: #fff; font-size: 19px; font-weight: 700; line-height: 1.2; }
+  .brand small { display: block; font-size: 12px; font-weight: 400; color: #CFE6DE; }
+  #nav button { flex: none; padding: 0 22px; font-size: 15px; }
+  #nav button:hover:not(.on) { background: rgba(255, 255, 255, .12); color: #fff; }
+  #toast { bottom: 28px; }
+  #main { max-width: 1000px; min-height: calc(100dvh - 68px); padding: 32px 32px 40px; gap: 16px; }
+  #main.nopad { padding-bottom: 0; }
+  #main.dash > div:first-child .m { display: none; }
+  #main.dash > div:first-child h1 { font-size: 0; }
+  #main.dash > div:first-child h1::after { content: "Beranda"; font-size: 30px; }
+  h1 { font-size: 30px; }
+  #main.dash, #main.riw, #main.lap { max-width: 800px; }
+  .items { display: grid; grid-template-columns: 1fr 1fr; }
+  .top { top: 68px; margin: 0 -32px; padding: 12px 32px; }
+  .grp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0; background: none; border: 0; }
+  .grp .r { padding: 14px 16px; background: #fff; border: 1px solid #E2DCCF; border-radius: 14px; justify-content: center; }
+  .grp .r.warn { border-color: #B45309; border-left-width: 4px; }
+  .bar { margin: auto -32px 0; padding: 12px 32px; justify-content: flex-end; }
+  .bar .b { width: 240px; }
+}
+
+/* ---------- Kategori satu baris, bisa digeser, tab selalu utuh ---------- */
+.tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; scroll-snap-type: x mandatory; scroll-padding: 0 5px; scrollbar-width: thin; }
+.tab { flex: 0 0 calc((100% - 6px) / 2); scroll-snap-align: start; }
+@media (min-width: 900px) { .tab { flex-basis: calc((100% - 24px) / 5); } }

@@ -1,0 +1,17 @@
+{
+  "name": "stok-stationery",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stok-stationery",
+      "database_id": "14706e1d-09a4-4734-bd3c-0b5cb83d56b3"
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1F6F5C">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Stok Opname WHFG</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="main"></div>
+    <nav id="nav">
+        <div>
+            <span class="brand">Stok Opname<small>WHFG Stationery</small></span>
+            <button data-act="go" data-v="dash">Beranda</button>
+            <button data-act="go" data-v="riw">Riwayat</button>
+            <button data-act="go" data-v="mas">Master Barang</button>
+        </div>
+    </nav>
+    <div id="toast" role="status"></div>
+
+    <script>
+        const S = { view: 'dash', loading: true, dash: null, master: null, op: null, rows: [], rep: null, cat: 'Semua', cats: [], mcat: '', q: '', t: {}, fail: {}, confirm: false, mf: null };
+        const $ = s => document.querySelector(s);
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const fmtD = t => { const p = String(t).split('-'); return p.length === 3 ? (+p[2]) + '-' + (+p[1]) + '-' + p[0] : t; };
+        const fr = n => { n = +n || 0; const w = Math.floor(n), h = n - w; if (Math.abs(h - .5) < 1e-9) return w ? w + ' 1/2' : '1/2'; return String(Math.round(n * 100) / 100).replace('.', ','); };
+        function parseN(s) {
+            s = String(s).trim().replace(',', '.'); if (!s) return null;
+            let m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if (m) return +m[1] + m[2] / m[3];
+            m = s.match(/^(\d+)\/(\d+)$/); if (m) return m[1] / m[2];
+            const n = Number(s); return isNaN(n) || n < 0 ? null : n;
+        }
+        let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
+
+        /* ======== KONEKSI KE SERVER (Cloudflare Worker + D1) ========
+           Semua data diambil dan disimpan lewat alamat /api/... yang dilayani src/index.js */
+        async function api(path, body) {
+            const res = await fetch('/api' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            const j = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(j.error || 'Terjadi kesalahan.');
+            return j;
+        }
+        const run = p => p.catch(e => { S.loading = false; render(); toast(e.message === 'Failed to fetch' ? 'Tidak ada koneksi internet.' : e.message); });
+
+        /* ---------- Tampilan ---------- */
+        function histRow(h) {
+            return `<button class="c row hist" data-act="open" data-id="${h.id}" data-s="${h.status}"><span><b>${fmtD(h.tanggal)}</b><br><span class="m">${h.terisi} dari ${h.total} barang terisi</span></span>
+    <span class="pill ${h.status === 'final' ? 'ok' : ''}">${h.status === 'final' ? 'Final' : 'Draft'}</span></button>`;
+        }
+        function vDash() {
+            const d = S.dash;
+            const draft = d.draft ? `<div class="c" style="padding:14px;display:flex;flex-direction:column;gap:6px">
+    <div class="row"><span class="m">Opname sedang berjalan</span><span class="pill">Draft</span></div>
+    <div style="font-size:22px;font-weight:700">${fmtD(d.draft.tanggal)}</div>
+    <div class="m">${d.draft.terisi} dari ${d.draft.total} barang terisi</div>
+    <button class="b ol dg" data-act="deldraft" data-id="${d.draft.id}">Hapus draft</button></div>` : '';
+            const last = d.last ? `<div class="c" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+    <div class="m">Opname terakhir</div><div style="font-size:22px;font-weight:700">${fmtD(d.last.tanggal)}</div>
+    <div class="m">Final · ${d.last.total} barang</div>
+    <button class="b ol" data-act="lap" data-id="${d.last.id}">Lihat laporan</button></div>` : '';
+            const empty = !d.draft && !d.last ? '<div class="c" style="padding:14px">Belum ada opname. Pastikan barang sudah ditambahkan di Master Barang, lalu tekan tombol di bawah untuk mulai menghitung.</div>' : '';
+            const al = d.alerts.length ? `<h2>Perlu diperhatikan</h2>` + d.alerts.map(a =>
+                `<div class="c row" style="padding:11px 14px"><span>${esc(a.nama)}</span><span class="pill">${esc(a.label)}</span></div>`).join('') : '';
+            return `<div><div class="m">WHFG Stationery</div><h1>Stok Opname</h1></div>${draft}${last}${empty}
+    <button class="b pr" style="min-height:56px;font-size:17px" data-act="start">${d.draft ? 'Lanjutkan Opname Draft' : '+ Mulai Opname Baru'}</button>${al}`;
+        }
+        function vRiw() { return `<h1>Riwayat</h1>` + (S.dash.history.length ? S.dash.history.map(histRow).join('') : '<p class="m">Belum ada opname.</p>'); }
+        function vMas() {
+            const m = S.master, cats = S.cats, k = S.mcat, l = m.filter(x => x.kategori === k), e = S.mf && S.mf !== 'new' ? m.find(x => x.id === S.mf) : null;
+            const form = S.mf ? `<div class="ov" data-act="mcancel"></div><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><b id="mtitle">${e ? 'Edit barang' : 'Tambah barang'}</b><div style="margin-top:12px">
+    <label class="f">Nama barang<input id="mn" value="${esc(e ? e.nama : '')}"></label>
+    <label class="f">Kelompok<select id="mk">${cats.map(c => `<option${(e ? e.kategori : k) === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="f">Satuan (kardus, pcs, kaleng...)<input id="ms" value="${esc(e ? e.satuan : '')}"></label>
+    <label class="f">Keterangan (opsional, mis. dalam / luar)<input id="mt" value="${esc(e ? e.ket : '')}"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="mp" type="checkbox" style="height:20px;width:20px"${e && e.pecahan === 1 ? ' checked' : ''}>Boleh setengah (1/2)</label>
+    <div class="row"><button class="b ol" data-act="mcancel">Batal</button><button class="b pr" data-act="add" data-id="${e ? e.id : ''}">Simpan</button></div></div></div>` : '';
+            return `<div class="row"><h1>Master Barang</h1><button class="ic" data-act="madd" aria-label="Tambah barang">+ Tambah</button></div>
+  ${form}` +
+                `<div class="tabs">${cats.map(c => `<button class="tab ${c === k ? 'on' : ''}" data-act="mcat" data-v="${esc(c)}">${esc(c)}<span>${m.filter(x => x.kategori === c).length}</span></button>`).join('')}<button class="tab ${k === '+' ? 'on' : ''}" data-act="mcat" data-v="+">+ Tambah kategori</button></div>` +
+                (k === '+' ? `<div class="c" style="padding:16px"><label class="f">Nama kategori baru<input id="kn" maxlength="30" placeholder="mis. Listrik"></label><button class="b pr" data-act="kadd">Simpan kategori</button></div>` :
+                (l.length ? '<div class="items">' + l.map(x =>
+                        `<div class="c row" style="padding:9px 14px"><span>${esc(x.nama)}${x.ket ? ' / ' + esc(x.ket) : ''} <span class="m">${esc(x.satuan)}</span></span>
+    <span style="display:flex;gap:6px;flex-shrink:0"><button class="ks" style="margin:0;height:36px" data-act="medit" data-id="${x.id}">Edit</button><button class="ks dg" style="margin:0;height:36px" data-act="mdel" data-id="${x.id}">Hapus</button></span></div>`).join('') + '</div>' : `<p class="m">Belum ada barang di kategori ini.</p><button class="del" data-act="kdel">Hapus kategori ini</button>`));
+        }
+
+        const visible = r => {
+            if (S.cat === 'Belum diisi' ? r.status === 'ada' : (S.cat !== 'Semua' && r.kategori !== S.cat)) return false;
+            const q = S.q.trim().toLowerCase();
+            return !q || (r.nama + ' ' + r.ket).toLowerCase().includes(q);
+        };
+        function val(r, v) {
+            if (r.status !== 'ada') return '';
+            const x = v ? (r.nilai || {})[v] : r.nilai;
+            return x == null ? (v ? '0' : '') : fr(x);
+        }
+        function stp(r, v, dis) {
+            const a = `data-id="${r.itemId}"${v ? ` data-v="${esc(v)}"` : ''}`, nm = esc(r.nama + (v ? ' ' + v : ''));
+            return `<div class="st"><button aria-label="Kurangi ${nm}" data-act="dec" ${a} ${dis}>−</button>
+    <input class="n" inputmode="decimal" placeholder="0" aria-label="Jumlah ${nm}" data-act="set" ${a} value="${val(r, v)}" ${dis}>
+    <button aria-label="Tambah ${nm}" data-act="inc" ${a} ${dis}>+</button></div>`;
+        }
+        function card(r) {
+            const dis = S.op.status === 'final' ? 'disabled' : '';
+            const info = `<div><div class="nm">${esc(r.nama)}${r.ket ? ' <span class="m">/ ' + esc(r.ket) + '</span>' : ''}</div>
+    <div class="sub">${esc(r.satuan)}</div></div>`;
+            const body = r.varian.length
+                ? `<div class="row">${info}</div>` + r.varian.map(v => `<div class="row"><span>${esc(v)}</span>${stp(r, v, dis)}</div>`).join('')
+                : `<div class="row">${info}${stp(r, null, dis)}</div>`;
+            return `<div class="r ${r.status}" id="c${r.itemId}">${body}</div>`;
+        }
+        function listHtml() {
+            const l = S.rows.filter(visible); if (!l.length) return '<p class="m">Tidak ada barang yang cocok.</p>';
+            const grp = S.cat === 'Semua' && !S.q.trim(); let k = '';
+            let h = '';
+            l.forEach((r, i) => {
+                if (!i || (grp && r.kategori !== k)) { k = r.kategori; h += (i ? '</div>' : '') + (grp ? `<div class="gh">${esc(k)}</div>` : '') + '<div class="c grp">'; }
+                h += card(r);
+            });
+            return h + '</div>';
+        }
+        function vForm() {
+            const o = S.op, fin = o.status === 'final', done = S.rows.filter(r => r.status === 'ada').length;
+            return `<div class="row"><button class="back" data-act="go" data-v="dash">‹ Beranda</button><span style="display:flex;align-items:center;gap:8px"><span class="pill ${fin ? 'ok' : ''}">${fin ? 'Final' : 'Draft'}</span></span></div>
+  <div class="row"><b style="font-size:18px">Opname ${fmtD(o.tanggal)}</b><span class="m" id="savest">${fin ? 'Terkunci' : ''}</span></div>
+  <div class="m" id="prog">${done} dari ${S.rows.length} barang terisi</div>
+  <div class="pb"><i id="pbar" style="width:${S.rows.length ? done / S.rows.length * 100 : 0}%"></i></div>
+  <div class="top"><input class="q" id="q" placeholder="Cari barang..." aria-label="Cari barang" value="${esc(S.q)}">
+  <div class="chips">${['Semua', ...S.cats, 'Belum diisi'].map(c => `<button class="chip ${S.cat === c ? 'on' : ''}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+  <div id="list">${listHtml()}</div>
+  ${fin ? '' : `<button class="del" data-act="deldraft" data-id="${o.id}">Hapus draft ini</button>`}
+  <div class="bar"><button class="b ol" data-act="save">Simpan draft</button><button class="b pr" data-act="report">Lihat laporan</button></div>`;
+        }
+        function vLap() {
+            const r = S.rep, fin = r.status === 'final';
+            return `<button class="back" data-act="${fin ? 'go' : 'form'}" data-v="dash" data-id="${r.id}">‹ ${fin ? 'Beranda' : 'Kembali ke form'}</button>
+  <div class="row"><h1 style="font-size:20px">Pratinjau Laporan</h1><span class="pill ${fin ? 'ok' : ''}">${fin ? 'Final' : 'Draft'}</span></div>
+  <div class="m">Teks di bawah siap ditempel ke WhatsApp.</div>
+  <div class="c" style="padding:14px"><pre>${esc(r.text)}</pre></div>
+  <button class="b pr" style="min-height:54px" data-act="copy">Salin teks</button>
+  <button class="b ol" style="min-height:54px" data-act="wa">Kirim ke WhatsApp</button>
+  ${fin ? '' : `<button class="b ol" style="border-color:#B45309;color:#8A4B08;margin-bottom:24px" data-act="final" data-id="${r.id}">Kunci sebagai Final</button>`}
+  ${S.confirm ? `<div class="ov" data-act="finalno"></div><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ftitle"><b id="ftitle">Kunci laporan ini?</b>
+  <p class="m">Laporan disimpan sebagai final dan angkanya terkunci. Setelah dikunci, laporan tidak bisa diubah lagi.</p>
+  <div class="row" style="margin-bottom:10px"><button class="b ol" data-act="finalno">Batal</button><button class="b pr" data-act="finalyes" data-id="${r.id}">Ya, kunci</button></div></div>` : ''}`;
+        }
+
+        function render() {
+            const v = S.view, full = v === 'form' || v === 'lap';
+            $('#nav').style.display = full ? 'none' : 'block';
+            $('#main').className = v + (v === 'form' ? ' nopad' : '');
+            document.body.classList.toggle('full', full);
+            document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+            $('#main').innerHTML = S.loading ? '<p class="m">Memuat…</p>' : ({ dash: vDash, riw: vRiw, mas: vMas, form: vForm, lap: vLap })[v]();
+            const t = $('.tab.on'); if (t) t.parentNode.scrollLeft = t.offsetLeft - (t.parentNode.clientWidth - t.offsetWidth) / 2;
+        }
+        function updProg() {
+            const done = S.rows.filter(r => r.status === 'ada').length;
+            $('#prog').textContent = done + ' dari ' + S.rows.length + ' barang terisi';
+            $('#pbar').style.width = (S.rows.length ? done / S.rows.length * 100 : 0) + '%';
+        }
+        const st = (m, bad) => { const e = $('#savest'); if (e) { e.textContent = m; e.style.color = bad ? '#B42318' : ''; } };
+
+        /* ---------- Data & navigasi ---------- */
+        function go(v) {
+            S.view = v; S.loading = true; render();
+            run((v === 'mas' ? Promise.all([api('/items'), api('/kategori')]).then(([m, k]) => { S.master = m; S.cats = k; if (S.mcat !== '+' && !k.includes(S.mcat)) S.mcat = k[0] || ''; }) : api('/dashboard').then(d => S.dash = d)).then(() => { S.loading = false; render(); }));
+        }
+        function openForm(id) {
+            S.loading = true; S.view = 'form'; render();
+            run(api('/opname/' + id).then(r => {
+                S.op = r.op; S.cats = r.kategori; S.rows = r.rows.map((x, i) => Object.assign(x, { no: i + 1 })); S.cat = 'Semua'; S.q = ''; S.t = {}; S.fail = {}; S.loading = false; render();
+            }));
+        }
+        function openLap(id) {
+            S.loading = true; S.view = 'lap'; S.confirm = false; render();
+            run(api('/opname/' + id + '/report').then(r => { S.rep = r; S.loading = false; render(); }));
+        }
+        function persist(r) {
+            return api('/opname/' + S.op.id + '/row', { item_id: r.itemId, nilai: r.nilai, status: r.status }).then(() => {
+                delete S.t[r.itemId]; delete S.fail[r.itemId]; if (!Object.keys(S.t).length && !Object.keys(S.fail).length) st('Tersimpan');
+            }).catch(e => { delete S.t[r.itemId]; S.fail[r.itemId] = 1; st('Belum tersimpan', true); toast(e.message === 'Failed to fetch' ? 'Koneksi putus. Akan dicoba lagi saat menekan Simpan draft.' : e.message); });
+        }
+        function queue(r) { clearTimeout(S.t[r.itemId]); st('Menyimpan…'); S.t[r.itemId] = setTimeout(() => persist(r), 350); }
+        function flush() {
+            const ids = [...new Set([...Object.keys(S.t), ...Object.keys(S.fail)])]; Object.keys(S.t).forEach(id => clearTimeout(S.t[id]));
+            return Promise.all(ids.map(id => persist(S.rows.find(r => String(r.itemId) === id))));
+        }
+        function refresh(r) { const e = $('#c' + r.itemId); if (e) e.outerHTML = card(r); updProg(); }
+        function setVal(r, v, n) {
+            if (n === null) {
+                if (v) { delete (r.nilai || {})[v]; if (!Object.keys(r.nilai || {}).length) { r.status = 'belum'; r.nilai = null; } }
+                else { r.status = 'belum'; r.nilai = null; }
+            } else {
+                r.status = 'ada';
+                if (v) { r.nilai = r.nilai || {}; r.nilai[v] = n; } else r.nilai = n;
+            }
+            refresh(r); queue(r);
+        }
+        function copyText(t) {
+            const fb = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); };
+            return (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(t) : Promise.reject()).catch(fb);
+        }
+
+        function act(a, d, el) {
+            const r = d.id ? S.rows.find(x => String(x.itemId) === d.id) : null;
+            if (a === 'go') { S.mf = null; return (S.view === 'form' ? flush() : Promise.resolve()).then(() => go(d.v)); }
+            if (a === 'start') return run(api('/opname/start', {}).then(r => openForm(r.id)));
+            if (a === 'open') return d.s === 'final' ? openLap(d.id) : openForm(d.id);
+            if (a === 'lap') return openLap(d.id);
+            if (a === 'form') return openForm(d.id);
+            if (a === 'cat') { S.cat = d.v; return render(); }
+            if (a === 'inc' || a === 'dec') {
+                const step = r.pecahan ? .5 : 1, cur = (d.v ? ((r.status === 'ada' && r.nilai) ? r.nilai[d.v] : 0) : (r.status === 'ada' ? r.nilai : 0)) || 0;
+                return setVal(r, d.v, Math.max(0, cur + (a === 'inc' ? step : -step)));
+            }
+            if (a === 'set') { const n = parseN(el.value); if (el.value.trim() && n === null) { toast('Isi dengan angka, mis. 6 atau 6 1/2'); return refresh(r); } return setVal(r, d.v, n); }
+            if (a === 'mcat') { S.mcat = d.v; S.mf = null; return render(); }
+            if (a === 'kadd') {
+                const nama = $('#kn').value.trim(); if (!nama) return toast('Isi nama kategori dulu.');
+                return api('/kategori', { nama }).then(() => { S.mcat = nama; toast('Kategori ditambahkan'); go('mas'); }).catch(e => toast(e.message));
+            }
+            if (a === 'kdel') {
+                if (!confirm('Hapus kategori "' + S.mcat + '"?')) return;
+                return run(api('/kategori/hapus/delete', { nama: S.mcat }).then(() => { toast('Kategori dihapus'); go('mas'); }));
+            }
+            if (a === 'save') return flush().then(() => toast(Object.keys(S.fail).length ? 'Sebagian belum tersimpan, coba lagi' : 'Draft tersimpan'));
+            if (a === 'report') return flush().then(() => Object.keys(S.fail).length ? toast('Ada angka yang belum tersimpan. Cek koneksi.') : openLap(S.op.id));
+            if (a === 'copy') return copyText(S.rep.text).then(() => toast('Teks laporan disalin'));
+            if (a === 'wa') return void window.open('https://wa.me/?text=' + encodeURIComponent(S.rep.text), '_blank');
+            if (a === 'final') {
+                S.confirm = true; return render();
+            }
+            if (a === 'finalno') { S.confirm = false; return render(); }
+            if (a === 'finalyes') {
+                S.confirm = false; render();
+                return run(api('/opname/' + d.id + '/final', {}).then(() => { toast('Opname dikunci sebagai final'); openLap(d.id); }));
+            }
+            if (a === 'madd') { S.mf = S.mf === 'new' ? null : 'new'; return render(); }
+            if (a === 'medit') { S.mf = +d.id; return render(); }
+            if (a === 'mcancel') { S.mf = null; return render(); }
+            if (a === 'add') {
+                const o = { nama: $('#mn').value, kategori: $('#mk').value, satuan: $('#ms').value, keterangan: $('#mt').value, pecahan: $('#mp').checked };
+                if (!o.nama.trim() || !o.satuan.trim()) return toast('Nama dan satuan wajib diisi.');
+                return api(d.id ? '/items/' + d.id : '/items', o).then(() => { S.mf = null; S.mcat = o.kategori; toast(d.id ? 'Barang diperbarui' : 'Barang ditambahkan'); go('mas'); }).catch(e => toast(e.message));
+            }
+            if (a === 'mdel') {
+                const x = S.master.find(i => String(i.id) === d.id);
+                if (!x || !confirm('Hapus "' + x.nama + (x.ket ? ' / ' + x.ket : '') + '"?\n\nBarang tidak muncul lagi di daftar dan opname draft. Riwayat opname final tetap tersimpan.')) return;
+                return run(api('/items/' + d.id + '/delete', {}).then(() => { toast('Barang dihapus'); go('mas'); }));
+            }
+            if (a === 'deldraft') {
+                if (!confirm('Hapus draft opname ini?\n\nSemua angka yang sudah diisi akan hilang dan tidak bisa dikembalikan.')) return;
+                Object.keys(S.t).forEach(k => clearTimeout(S.t[k])); S.t = {}; S.fail = {};
+                return run(api('/opname/' + d.id + '/delete', {}).then(() => { toast('Draft dihapus'); go('dash'); }));
+            }
+        }
+
+        document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && t.tagName !== 'INPUT') act(t.dataset.act, t.dataset, t); });
+        document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.act === 'set') act('set', t.dataset, t); });
+        document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; $('#list').innerHTML = listHtml(); } });
+        document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('n')) e.target.blur(); });
+        go('dash');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS kategori (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL UNIQUE COLLATE NOCASE);
+INSERT OR IGNORE INTO kategori (nama) VALUES ('Kertas & Buku'), ('Alat Tulis'), ('Cat & Thinner'), ('Kebersihan'), ('Produksi');
